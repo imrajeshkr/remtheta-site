@@ -1,0 +1,23 @@
+/* remθ site: Mono look (black on white), system fonts. */
+:root { --ink: #111; --body: #2b2b2b; --secondary: #6b6b6b; --hairline: #e4e4e4; --surface: #f5f5f5; }
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: #fff; color: var(--body); font: 17px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", Roboto, "Segoe UI", system-ui, sans-serif; }
+main { max-width: 680px; margin: 0 auto; padding: 32px 22px 80px; }
+header { display: flex; align-items: center; gap: 10px; margin-bottom: 40px; }
+header a { display: flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; }
+.word { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+h1 { color: var(--ink); font-size: 34px; line-height: 1.15; letter-spacing: -0.8px; margin: 0 0 8px; }
+h2 { color: var(--ink); font-size: 21px; letter-spacing: -0.3px; margin: 40px 0 8px; }
+h3 { color: var(--ink); font-size: 17px; margin: 24px 0 4px; }
+.meta { color: var(--secondary); font-size: 15px; margin: 0 0 24px; }
+.lead { font-size: 19px; color: var(--ink); }
+a { color: var(--ink); text-underline-offset: 3px; }
+ul { padding-left: 22px; } li { margin: 4px 0; }
+.box { background: var(--surface); border-radius: 18px; padding: 16px 20px; margin: 20px 0; }
+.box p { margin: 6px 0; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; margin: 12px 0; }
+th, td { text-align: left; vertical-align: top; padding: 10px 8px 10px 0; border-bottom: 1px solid var(--hairline); }
+th { color: var(--ink); font-weight: 600; }
+footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--hairline); color: var(--secondary); font-size: 15px; display: flex; gap: 18px; flex-wrap: wrap; }
+footer a { color: var(--secondary); }
