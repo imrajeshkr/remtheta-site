@@ -17,6 +17,17 @@ textarea { min-height: 160px; resize: vertical; }
 .chips input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
 button { margin-top: 28px; width: 100%; height: 52px; border: 0; border-radius: 26px; background: var(--ink); color: #fff; font: 600 17px/1 inherit; font-family: inherit; cursor: pointer; }
 .hint { color: var(--secondary); font-size: 14px; margin-top: 10px; }
+.files { margin-top: 8px; }
+.drop { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 64px; border: 1px dashed #bdbdbd; border-radius: 14px; color: var(--ink); font-size: 15px; cursor: pointer; padding: 12px; text-align: center; }
+.drop:focus-within { outline: 2px solid var(--ink); outline-offset: 2px; }
+.drop input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.list { list-style: none; padding: 0; margin: 10px 0 0; }
+.list li { display: flex; justify-content: space-between; gap: 12px; background: var(--surface); border-radius: 12px; padding: 10px 14px; font-size: 14px; margin: 6px 0; }
+.list button { all: unset; cursor: pointer; color: var(--secondary); font-size: 14px; }
+.err { color: #b00020; font-size: 14px; margin-top: 10px; }
+.done { text-align: center; padding: 40px 0; }
+.done h2 { margin-top: 12px; }
+button[disabled] { opacity: .5; cursor: default; }
 </style>
 </head>
 <body>
@@ -28,7 +39,7 @@ button { margin-top: 28px; width: 100%; height: 52px; border: 0; border-radius: 
 <h1>Send feedback</h1>
 <p class="lead">Thanks for testing remθ. Tell us what worked, what broke, and what you'd change. Every note is read.</p>
 
-<form id="f">
+<form id="f" novalidate>
   <label>What is it about?</label>
   <div class="chips" role="radiogroup">
     <label style="margin:0;font-weight:400"><input type="radio" name="kind" value="Something broke" checked><span>Something broke</span></label>
@@ -38,27 +49,99 @@ button { margin-top: 28px; width: 100%; height: 52px; border: 0; border-radius: 
   </div>
 
   <label for="msg">Tell us more</label>
-  <textarea id="msg" required placeholder="What did you do, what happened, what did you expect?"></textarea>
+  <textarea id="msg" maxlength="5000" placeholder="What did you do, what happened, what did you expect?"></textarea>
+
+  <label>Screenshots or a screen recording (optional)</label>
+  <label class="drop" style="margin:0;font-weight:400">
+    <input id="file" type="file" multiple accept="image/png,image/jpeg,image/heic,image/heif,image/webp,image/gif,video/mp4,video/quicktime,video/webm">
+    <span>+ Add photos or videos</span>
+  </label>
+  <ul class="list" id="list"></ul>
+  <p class="hint">Up to 5 files, 50 MB each.</p>
 
   <label for="dev">Phone (optional)</label>
-  <input id="dev" placeholder="e.g. Pixel 8, Android 15">
+  <input id="dev" maxlength="120" placeholder="e.g. Pixel 8, Android 15">
 
-  <button type="submit">Send by email</button>
-  <p class="hint">This opens your email app with your note filled in. Add a screenshot if it helps. Or write to <a href="mailto:baggamtechnologies@gmail.com?subject=remθ%20feedback">baggamtechnologies@gmail.com</a>.</p>
+  <label for="contact">Your email (optional, if you'd like a reply)</label>
+  <input id="contact" type="email" maxlength="200" placeholder="you@example.com">
+
+  <button type="submit" id="send">Send feedback</button>
+  <p class="err" id="err" role="alert" hidden></p>
+  <p class="hint">Or write to <a href="mailto:baggamtechnologies@gmail.com?subject=remθ%20feedback">baggamtechnologies@gmail.com</a>. What you send is used only to improve remθ (<a href="../privacy/">Privacy</a>).</p>
 </form>
+<div class="done" id="done" hidden>
+  <svg width="48" height="30" viewBox="0 0 63.1 40" aria-hidden="true"><g fill="#111"><rect x="0" width="3.5" height="40" rx="1.75"/><rect x="8.3" width="3.5" height="40" rx="1.75"/><rect x="19.6" width="3.5" height="40" rx="1.75"/><rect x="35.7" width="3.5" height="40" rx="1.75"/><rect x="59.6" width="3.5" height="40" rx="1.75"/></g></svg>
+  <h2>Thanks. We got it.</h2>
+  <p>Every note is read. <a href="./">Send another</a></p>
+</div>
 
 <footer><span>remθ</span><a href="../privacy/">Privacy</a><a href="../terms/">Terms</a><a href="../feedback/">Feedback</a></footer>
 </main>
 <script>
-document.getElementById('f').addEventListener('submit', function (e) {
-  e.preventDefault();
-  var kind = document.querySelector('input[name=kind]:checked').value;
-  var msg = document.getElementById('msg').value.trim();
-  var dev = document.getElementById('dev').value.trim();
-  if (!msg) { document.getElementById('msg').focus(); return; }
-  var body = msg + (dev ? '\n\nPhone: ' + dev : '') + '\n\n(Sent from the remθ feedback page)';
-  location.href = 'mailto:baggamtechnologies@gmail.com?subject=' + encodeURIComponent('remθ feedback: ' + kind) + '&body=' + encodeURIComponent(body);
-});
+(function () {
+  var API = 'https://hjuqxvwrvihjlyoincej.supabase.co/functions/v1/feedback';
+  var KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhqdXF4dndydmloamx5b2luY2VqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTI3NTE2OTUsImV4cCI6MjEwODMyNzY5NX0.yG9f4fuRrst950fTHYOqP4wmwtr-2iVoUGoB_Rc0khM'; // public anon key; the function only accepts feedback
+  var MAX = 5, MAX_BYTES = 50 * 1024 * 1024;
+  var TYPES = ['image/png','image/jpeg','image/heic','image/heif','image/webp','image/gif','video/mp4','video/quicktime','video/webm'];
+  var files = [];
+  var $ = function (id) { return document.getElementById(id); };
+  function err(t) { $('err').textContent = t; $('err').hidden = !t; }
+  function mb(n) { return (n / 1048576).toFixed(n < 10485760 ? 1 : 0) + ' MB'; }
+  function typeOf(f) {
+    if (f.type) return f.type;
+    var ext = (f.name.split('.').pop() || '').toLowerCase();
+    return { heic: 'image/heic', heif: 'image/heif', mov: 'video/quicktime', mp4: 'video/mp4', webm: 'video/webm' }[ext] || '';
+  }
+  function render() {
+    $('list').innerHTML = '';
+    files.forEach(function (f, i) {
+      var li = document.createElement('li');
+      var n = document.createElement('span'); n.textContent = f.name + ' · ' + mb(f.size);
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Remove'; b.setAttribute('aria-label', 'Remove ' + f.name);
+      b.onclick = function () { files.splice(i, 1); render(); };
+      li.appendChild(n); li.appendChild(b); $('list').appendChild(li);
+    });
+  }
+  $('file').addEventListener('change', function (e) {
+    err('');
+    Array.prototype.forEach.call(e.target.files, function (f) {
+      if (files.length >= MAX) return err('You can add up to 5 files.');
+      if (TYPES.indexOf(typeOf(f)) < 0) return err(f.name + ' isn\'t a photo or video we can take.');
+      if (f.size > MAX_BYTES) return err(f.name + ' is over 50 MB. Try a shorter recording.');
+      files.push(f);
+    });
+    e.target.value = ''; render();
+  });
+  $('f').addEventListener('submit', async function (e) {
+    e.preventDefault(); err('');
+    var msg = $('msg').value.trim();
+    if (!msg) { err('Write a few words first.'); $('msg').focus(); return; }
+    var sent = false; var btn = $('send'); btn.disabled = true; btn.textContent = 'Sending…';
+    try {
+      var r = await fetch(API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: 'Bearer ' + KEY },
+        body: JSON.stringify({
+          kind: document.querySelector('input[name=kind]:checked').value, message: msg,
+          device: $('dev').value.trim(), contact: $('contact').value.trim(),
+          files: files.map(function (f) { return { name: f.name, type: typeOf(f), size: f.size }; })
+        })
+      });
+      var j = await r.json().catch(function () { return {}; });
+      if (!r.ok) throw new Error((j.error && j.error.message) || 'Couldn\'t send. Try again.');
+      for (var i = 0; i < j.uploads.length; i++) {
+        btn.textContent = 'Uploading ' + (i + 1) + ' of ' + j.uploads.length + '…';
+        var fd = new FormData(); fd.append('cacheControl', '3600'); fd.append('', files[i]);
+        var u = await fetch(j.uploads[i].url, { method: 'PUT', body: fd });
+        if (!u.ok) { sent = true; throw new Error('Your message was sent, but ' + files[i].name + ' didn\'t upload. Email it to us instead.'); }
+      }
+      $('f').hidden = true; $('done').hidden = false; window.scrollTo(0, 0);
+    } catch (x) {
+      err(x.message || 'Couldn\'t send. Check your connection and try again.');
+      if (!sent) { btn.disabled = false; btn.textContent = 'Send feedback'; } else { btn.textContent = 'Sent'; }
+    }
+  });
+})();
 </script>
 </body>
 </html>
