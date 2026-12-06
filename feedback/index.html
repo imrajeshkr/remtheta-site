@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Send feedback · remθ</title>
+<meta name="description" content="Tell us what works, what broke, and what you'd change in remθ.">
+<link rel="stylesheet" href="../legal.css">
+<style>
+label { display: block; color: var(--ink); font-weight: 600; font-size: 15px; margin: 22px 0 8px; }
+select, textarea, input { width: 100%; font: inherit; color: var(--ink); background: #fff; border: 1px solid #d6d6d6; border-radius: 14px; padding: 12px 14px; }
+textarea { min-height: 160px; resize: vertical; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.chips input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.chips span { display: inline-block; padding: 9px 16px; border-radius: 20px; background: var(--surface); color: var(--ink); font-size: 15px; cursor: pointer; }
+.chips input:checked + span { background: var(--ink); color: #fff; }
+.chips input:focus-visible + span { outline: 2px solid var(--ink); outline-offset: 2px; }
+button { margin-top: 28px; width: 100%; height: 52px; border: 0; border-radius: 26px; background: var(--ink); color: #fff; font: 600 17px/1 inherit; font-family: inherit; cursor: pointer; }
+.hint { color: var(--secondary); font-size: 14px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<main>
+<header><a href="../" aria-label="remθ home">
+  <svg width="32" height="20" viewBox="0 0 63.1 40" aria-hidden="true"><g fill="#111"><rect x="0" width="3.5" height="40" rx="1.75"/><rect x="8.3" width="3.5" height="40" rx="1.75"/><rect x="19.6" width="3.5" height="40" rx="1.75"/><rect x="35.7" width="3.5" height="40" rx="1.75"/><rect x="59.6" width="3.5" height="40" rx="1.75"/></g></svg>
+  <span class="word">remθ</span></a></header>
+
+<h1>Send feedback</h1>
+<p class="lead">Thanks for testing remθ. Tell us what worked, what broke, and what you'd change. Every note is read.</p>
+
+<form id="f">
+  <label>What is it about?</label>
+  <div class="chips" role="radiogroup">
+    <label style="margin:0;font-weight:400"><input type="radio" name="kind" value="Something broke" checked><span>Something broke</span></label>
+    <label style="margin:0;font-weight:400"><input type="radio" name="kind" value="Idea"><span>Idea</span></label>
+    <label style="margin:0;font-weight:400"><input type="radio" name="kind" value="Confusing"><span>Something was confusing</span></label>
+    <label style="margin:0;font-weight:400"><input type="radio" name="kind" value="Love it"><span>Love it</span></label>
+  </div>
+
+  <label for="msg">Tell us more</label>
+  <textarea id="msg" required placeholder="What did you do, what happened, what did you expect?"></textarea>
+
+  <label for="dev">Phone (optional)</label>
+  <input id="dev" placeholder="e.g. Pixel 8, Android 15">
+
+  <button type="submit">Send by email</button>
+  <p class="hint">This opens your email app with your note filled in. Add a screenshot if it helps. Or write to <a href="mailto:baggamtechnologies@gmail.com?subject=remθ%20feedback">baggamtechnologies@gmail.com</a>.</p>
+</form>
+
+<footer><span>remθ</span><a href="../privacy/">Privacy</a><a href="../terms/">Terms</a><a href="../feedback/">Feedback</a></footer>
+</main>
+<script>
+document.getElementById('f').addEventListener('submit', function (e) {
+  e.preventDefault();
+  var kind = document.querySelector('input[name=kind]:checked').value;
+  var msg = document.getElementById('msg').value.trim();
+  var dev = document.getElementById('dev').value.trim();
+  if (!msg) { document.getElementById('msg').focus(); return; }
+  var body = msg + (dev ? '\n\nPhone: ' + dev : '') + '\n\n(Sent from the remθ feedback page)';
+  location.href = 'mailto:baggamtechnologies@gmail.com?subject=' + encodeURIComponent('remθ feedback: ' + kind) + '&body=' + encodeURIComponent(body);
+});
+</script>
+</body>
+</html>
